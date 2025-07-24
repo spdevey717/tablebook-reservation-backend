@@ -1,10 +1,13 @@
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+
 import uvicorn
 import logging
+
 from dotenv import load_dotenv
 
-from api import webhooks
+from routers import webhooks
 
 # Load .env file
 load_dotenv()
