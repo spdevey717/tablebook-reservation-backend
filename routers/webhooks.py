@@ -19,4 +19,6 @@ async def webhook(request: Request):
 
 @router.post("/check_availability")
 async def check_availability(request: Request):
+    print("/* --------------------------- Check Availability ------------------------------ */")
+    print(f"{await request.json()}")
     return {"message": "Check availability", "request": await request.json()}
