@@ -8,6 +8,7 @@ import logging
 from dotenv import load_dotenv
 
 from routers import webhooks
+from middleware.logger import LoggerMiddleware
 
 # Load .env file
 load_dotenv()
@@ -38,16 +39,13 @@ app.add_middleware(
 # Include routers
 app.include_router(webhooks.router)
 
+app.add_middleware(LoggerMiddleware)
+
 # Optionally: Custom exception handler
 @app.exception_handler(Exception)
 async def generic_exception_handler(request, exc):
     logging.error(f"Unexpected error: {exc}")
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
-
-# Optionally: Root route
-@app.get("/health")
-async def health():
-    return {"message": "Service is running"}
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000) 
