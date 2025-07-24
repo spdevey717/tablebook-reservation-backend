@@ -9,6 +9,14 @@ router = APIRouter(
 async def webhook_health():
     return {"message": "Webhook service is running"}
 
+@router.get("/")
+async def webhook():
+    return {"message": "Webhook received"}
+
 @router.post("/")
 async def webhook(request: Request):
-    return {"message": "Webhook received"}
+    return {"message": "Webhook received", "request": await request.json()}
+
+@router.post("/check_availability")
+async def check_availability(request: Request):
+    return {"message": "Check availability", "request": await request.json()}
