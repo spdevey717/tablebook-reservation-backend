@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request
 
+from config.database import get_database
 from controllers.webhooks import check_availability
 
 router = APIRouter(
@@ -38,5 +39,5 @@ async def webhook_check_availability(request: Request):
     # order_time = data.get("order_time")
     # party_size = data.get("party_size")
 
-    result = await check_availability(agent_id, order_date, order_time, party_size)
+    result = await check_availability(agent_id, order_date, order_time, party_size, db=get_database())
     return {"message": "Check availability", "request": data, "result": result}
