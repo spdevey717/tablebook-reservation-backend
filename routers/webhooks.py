@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Request
 
+from controllers.webhooks import check_availability
+
 router = APIRouter(
     prefix="/webhooks",
     tags=["webhooks"],
@@ -18,7 +20,20 @@ async def webhook(request: Request):
     return {"message": "Webhook received", "request": await request.json()}
 
 @router.post("/check_availability")
-async def check_availability(request: Request):
-    print("/* --------------------------- Check Availability ------------------------------ */")
-    print(f"{await request.json()}")
-    return {"message": "Check availability", "request": await request.json()}
+async def webhook_check_availability(request: Request):
+    data = await request.json()
+    agent_id = data["request"]["call"]["agent_id"]
+    order_date = data["request"]["args"]["date"]
+    order_time = data["request"]["args"]["time"]
+    party_size = data["request"]["args"]["party_size"]
+    print(f"Agent Id: {agent_id}")
+    print(f"Order date: {order_date}")
+    print(f"Order time: {order_time}")
+    print(f"Party Size: {party_size}")
+    # agent_id = data.get("request")["call"]
+    # order_date = data.get("order_date")
+    # order_time = data.get("order_time")
+    # party_size = data.get("party_size")
+
+    result = await check_availability(agent_id, order_date, order_time, party_size)
+    return {"message": "Check availability", "request": data, "result": result}
