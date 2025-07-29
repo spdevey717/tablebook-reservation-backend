@@ -23,6 +23,7 @@ async def webhook(request: Request):
 @router.post("/check_availability")
 async def webhook_check_availability(request: Request):
     data = await request.json()
+    print(f"Data type: {type(data)}")
     request = data.get("request", {})
     call = request.get("call", {})
     agent_id = call.get("agent_id", {})
@@ -32,13 +33,13 @@ async def webhook_check_availability(request: Request):
     order_time = args.get("time")
     party_size = args.get("party_size")
 
-    print(f"Data: {data}")
-    print(f"Request: {request}")
-    print(f"Call: {call}")
-    print(f"Agent Id: {agent_id}")
-    print(f"Order date: {order_date}")
-    print(f"Order time: {order_time}")
-    print(f"Party Size: {party_size}")
+    # print(f"Data: {data}")
+    # print(f"Request: {request}")
+    # print(f"Call: {call}")
+    # print(f"Agent Id: {agent_id}")
+    # print(f"Order date: {order_date}")
+    # print(f"Order time: {order_time}")
+    # print(f"Party Size: {party_size}")
     # agent_id = data.get("request")["call"]
     # order_date = data.get("order_date")
     # order_time = data.get("order_time")
