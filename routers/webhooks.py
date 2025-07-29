@@ -24,17 +24,19 @@ async def webhook(request: Request):
 async def webhook_check_availability(request: Request):
     data = await request.json()
     print(f"Data type: {type(data)}")
-    request = data.get("request", {})
-    call = request.get("call", {})
-    agent_id = call.get("agent_id", {})
-    args = data.get("request", {}).get("args", {})
+    
+    # FIX: Don't overwrite `request`
+    request_data = data.get("request", {})
+    call = request_data.get("call", {})
+    agent_id = call.get("agent_id", "")
+    args = request_data.get("args", {})
 
     order_date = args.get("date")
     order_time = args.get("time")
     party_size = args.get("party_size")
 
     print(f"Data: {data}")
-    print(f"Request: {request}")
+    print(f"Request: {request_data}")
     # print(f"Call: {call}")
     # print(f"Agent Id: {agent_id}")
     # print(f"Order date: {order_date}")
