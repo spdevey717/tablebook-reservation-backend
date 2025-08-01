@@ -11,6 +11,9 @@ load_dotenv()
 class Config:
     """Configuration class for Tablebook.me middleware"""
 
+    # Site Information
+    SITE_ID: str = os.environ.get('SITE_ID', 'b4af62b5-f15c-48a5-8bd5-18ff5747e2bf')
+
     # Database Access Information
     DB_HOST: str = os.environ.get('DB_HOST', 'localhost')
     DB_NAME: str = os.environ.get('DB_NAME', 'tablebook_db')
