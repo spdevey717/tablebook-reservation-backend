@@ -57,4 +57,38 @@ async def update_order(agent_id: str, order_date: str, order_time: str, party_si
 async def get_call_history(db: AsyncIOMotorDatabase):
     cursor = db["call_history"].find().sort("_id", -1)
     history = await cursor.to_list(length=100)
+    
+    # Convert ObjectId to string for JSON serialization
+    for item in history:
+        if "_id" in item:
+            item["_id"] = str(item["_id"])
+    
     return {"history": history}
+
+async def get_all_availability(db: AsyncIOMotorDatabase):
+    """
+    Get all availability data from slot_availability table
+    """
+    cursor = db["slot_availability"].find().sort("date", 1).sort("time", 1)
+    availability = await cursor.to_list(length=1000)
+    
+    # Convert ObjectId to string for JSON serialization
+    for item in availability:
+        if "_id" in item:
+            item["_id"] = str(item["_id"])
+    
+    return {"availability": availability}
+
+async def get_availability_by_date(db: AsyncIOMotorDatabase, date: str):
+    """
+    Get availability data for a specific date
+    """
+    cursor = db["slot_availability"].find({"date": date}).sort("time", 1)
+    availability = await cursor.to_list(length=100)
+    
+    # Convert ObjectId to string for JSON serialization
+    for item in availability:
+        if "_id" in item:
+            item["_id"] = str(item["_id"])
+    
+    return {"availability": availability}

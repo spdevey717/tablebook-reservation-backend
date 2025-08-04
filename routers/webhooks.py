@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request
 
 from config.database import get_database
-from controllers.webhooks import check_availability, add_order, remove_order, update_order, get_call_history
+from controllers.webhooks import check_availability, add_order, remove_order, update_order, get_call_history, get_all_availability, get_availability_by_date
 
 router = APIRouter(
     prefix="/webhooks",
@@ -103,3 +103,19 @@ async def update_order_route(request: Request):
 
     if result:
         return {"status": "updated", "order": result}
+
+@router.get("/availability")
+async def get_availability_route():
+    """
+    Get all availability data
+    """
+    db = get_database()
+    return await get_all_availability(db)
+
+@router.get("/availability/{date}")
+async def get_availability_by_date_route(date: str):
+    """
+    Get availability data for a specific date
+    """
+    db = get_database()
+    return await get_availability_by_date(db, date)
