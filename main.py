@@ -146,7 +146,7 @@ async def run_check_availability():
 
 @app.on_event("startup")
 async def start_scheduler():
-    scheduler.add_job(run_check_availability, CronTrigger(minute="*/5"))
+    scheduler.add_job(run_check_availability, CronTrigger(minute="*/30"))
     scheduler.start()
 
 @app.on_event("shutdown")
