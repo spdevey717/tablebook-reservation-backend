@@ -52,10 +52,18 @@ async def generic_exception_handler(request, exc):
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # Schedule Jobs
-def run_check_availability():
+async def run_check_availability():
     logger.info("🕐 Scheduled job: Checking availability")
     try:
-        response_sites_info = 
+        company_info = await get_company_info()
+        services = await get_availability_service()
+        slots = await get_available_slots(date="2025-08-04", adults=2, occasion_id=services["items"][1]["id"])
+
+        
+        db=get_database()
+        print(f"company_info: {company_info}")
+        print(f"services: {services}")
+        print(f"slots: {slots}")
     except Exception as e:
         logger.error(f"Error occurred while checking availability: {e}")
 

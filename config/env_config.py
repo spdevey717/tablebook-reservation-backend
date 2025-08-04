@@ -13,6 +13,7 @@ class Config:
 
     # Site Information
     SITE_ID: str = os.environ.get('SITE_ID', 'b4af62b5-f15c-48a5-8bd5-18ff5747e2bf')
+    LIVERES_API: str = os.environ.get('LIVERES_API', 'https://events-widget.liveres.co.uk/api')
 
     # Database Access Information
     DB_HOST: str = os.environ.get('DB_HOST', 'localhost')
