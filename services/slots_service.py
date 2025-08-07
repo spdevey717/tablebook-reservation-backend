@@ -113,27 +113,132 @@ def get_mock_timeslots() -> Dict[str, Any]:
             {
                 "date": "2025-08-07T00:00:00",
                 "times": [
-                    {"time": "12:00:00", "canEnquire": True, "isClosed": False},
-                    {"time": "12:15:00", "canEnquire": True, "isClosed": False},
-                    {"time": "12:30:00", "canEnquire": True, "isClosed": False},
-                    {"time": "12:45:00", "canEnquire": True, "isClosed": False},
-                    {"time": "13:00:00", "canEnquire": True, "isClosed": False},
-                    {"time": "13:15:00", "canEnquire": True, "isClosed": False},
-                    {"time": "13:30:00", "canEnquire": True, "isClosed": False},
-                    {"time": "13:45:00", "canEnquire": True, "isClosed": False},
-                    {"time": "14:00:00", "canEnquire": True, "isClosed": False},
-                    {"time": "18:00:00", "canEnquire": True, "isClosed": False},
-                    {"time": "18:15:00", "canEnquire": True, "isClosed": False},
-                    {"time": "18:30:00", "canEnquire": True, "isClosed": False},
-                    {"time": "18:45:00", "canEnquire": True, "isClosed": False},
-                    {"time": "19:00:00", "canEnquire": True, "isClosed": False},
-                    {"time": "19:15:00", "canEnquire": True, "isClosed": False},
-                    {"time": "19:30:00", "canEnquire": True, "isClosed": False},
-                    {"time": "19:45:00", "canEnquire": True, "isClosed": False},
-                    {"time": "20:00:00", "canEnquire": True, "isClosed": False},
-                    {"time": "20:15:00", "canEnquire": True, "isClosed": False},
-                    {"time": "20:30:00", "canEnquire": True, "isClosed": False},
-                    {"time": "20:45:00", "canEnquire": True, "isClosed": False}
+                    {
+                        "time": "12:00:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, True]  # [Area1, Area2, Area3]
+                    },
+                    {
+                        "time": "12:15:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, False]
+                    },
+                    {
+                        "time": "12:30:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, True, True]
+                    },
+                    {
+                        "time": "12:45:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, True]
+                    },
+                    {
+                        "time": "13:00:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, False, True]
+                    },
+                    {
+                        "time": "13:15:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, False]
+                    },
+                    {
+                        "time": "13:30:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, True]
+                    },
+                    {
+                        "time": "13:45:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, True, False]
+                    },
+                    {
+                        "time": "14:00:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, True]
+                    },
+                    {
+                        "time": "18:00:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, True]
+                    },
+                    {
+                        "time": "18:15:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, True, True]
+                    },
+                    {
+                        "time": "18:30:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, True]
+                    },
+                    {
+                        "time": "18:45:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, False]
+                    },
+                    {
+                        "time": "19:00:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, True, True]
+                    },
+                    {
+                        "time": "19:15:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, True]
+                    },
+                    {
+                        "time": "19:30:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, True]
+                    },
+                    {
+                        "time": "19:45:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, True, False]
+                    },
+                    {
+                        "time": "20:00:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, True]
+                    },
+                    {
+                        "time": "20:15:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, True, True]
+                    },
+                    {
+                        "time": "20:30:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [False, True, True]
+                    },
+                    {
+                        "time": "20:45:00", 
+                        "canEnquire": True, 
+                        "isClosed": False,
+                        "available": [True, False, True]
+                    }
                 ]
             }
         ]
