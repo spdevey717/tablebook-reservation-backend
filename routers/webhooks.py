@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Query
+from typing import Optional
 
 from config.database import get_database
-from controllers.webhooks import check_availability, add_order, remove_order, update_order, get_call_history, get_all_availability, get_availability_by_date
+from controllers.webhooks import check_availability, add_order, remove_order, update_order, get_call_history, get_all_availability, get_availability_by_date, get_availability_runtime
 
 router = APIRouter(
     prefix="/webhooks",
@@ -107,15 +108,21 @@ async def update_order_route(request: Request):
 @router.get("/availability")
 async def get_availability_route():
     """
-    Get all availability data
+    DEPRECATED: Get all availability data from database
+    This endpoint is deprecated. Use /availability/{date} for runtime availability checking.
     """
-    db = get_database()
-    return await get_all_availability(db)
+    return {
+        "message": "This endpoint is deprecated. Use /availability/{date} for runtime availability checking.",
+        "status": "deprecated"
+    }
 
 @router.get("/availability/{date}")
-async def get_availability_by_date_route(date: str):
+async def get_availability_by_date_route(
+    date: str,
+    adults: Optional[int] = Query(default=2, description="Number of adults"),
+    occasion_id: Optional[str] = Query(default=None, description="Occasion ID")
+):
     """
-    Get availability data for a specific date
+    Get availability data for a specific date using runtime API calls
     """
-    db = get_database()
-    return await get_availability_by_date(db, date)
+    return await get_availability_runtime(date=date, adults=adults, occasion_id=occasion_id)

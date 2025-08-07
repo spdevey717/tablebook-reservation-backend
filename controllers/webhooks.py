@@ -1,4 +1,5 @@
 from motor.motor_asyncio import AsyncIOMotorDatabase
+from services.run_check_availability import get_available_slots, get_availability_service
 
 async def check_availability(agent_id: str, order_date: str, order_time: str, party_size: int, db: AsyncIOMotorDatabase):
     # Check availability in slot_availability table using predefined argument names
@@ -92,3 +93,52 @@ async def get_availability_by_date(db: AsyncIOMotorDatabase, date: str):
             item["_id"] = str(item["_id"])
     
     return {"availability": availability}
+
+async def get_availability_runtime(date: str, adults: int = 2, occasion_id: str = None) -> dict:
+    """
+    Get availability data for a specific date using runtime API calls
+    """
+    try:
+        # If occasion_id is not provided, get it from the availability service
+        if not occasion_id:
+            services = await get_availability_service()
+            if services and "items" in services and len(services["items"]) > 1:
+                occasion_id = services["items"][1]["id"]
+            else:
+                return {"error": "Could not determine occasion_id"}
+        
+        # Get available slots from the API
+        slots = await get_available_slots(date=date, adults=adults, occasion_id=occasion_id)
+        
+        if not slots or "dates" not in slots:
+            return {"availability": [], "error": "No availability data received"}
+        
+        # Process the slots data
+        availability_data = []
+        for date_info in slots['dates']:
+            date_from_api = date_info['date']
+            
+            for time_info in date_info['times']:
+                time_str = time_info['time']
+                slot_availability = time_info['slotAvailability']
+                is_closed = time_info.get('isClosed', False)
+                can_enquire = time_info.get('canEnquire', False)
+                
+                # Process each area slot
+                for slot in slot_availability:
+                    availability_record = {
+                        "date": date_from_api.split('T')[0],  # Extract date part
+                        "time": time_str,
+                        "area_id": slot['areaId'],
+                        "available": slot['available'],
+                        "can_enquire": slot['canEnquire'],
+                        "is_closed": is_closed,
+                        "time_can_enquire": can_enquire,
+                        "occasion_id": occasion_id
+                    }
+                    availability_data.append(availability_record)
+        
+        return {"availability": availability_data}
+        
+    except Exception as e:
+        return {"error": f"Error fetching availability: {str(e)}"}

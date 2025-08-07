@@ -1,8 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from apscheduler.triggers.cron import CronTrigger
 
 import uvicorn
 import logging
@@ -12,7 +10,7 @@ from dotenv import load_dotenv
 from routers import webhooks
 from middleware.logger import LoggerMiddleware
 from config.env_config import Config
-from services.run_check_availability import get_company_info, get_availability_service, get_available_slots
+from controllers.webhooks import get_availability_runtime
 
 # Load .env file
 load_dotenv()
@@ -29,14 +27,10 @@ app = FastAPI(
 )
 
 @app.on_event("startup")
-async def start_scheduler():
-    company_info = await get_company_info()
-    services = await get_availability_service()
-    slots = await get_available_slots(date="2025-08-04", adults=2, occasion_id=services["items"][0]["id"])
-
-    print(f"company_info: {company_info}")
-    print(f"services: {services}")
-    print(f"slots: {slots}")
+async def test_runtime_availability():
+    # Test the new runtime availability function
+    result = await get_availability_runtime(date="2025-08-04", adults=2)
+    print(f"Runtime availability result: {result}")
 
 
 if __name__ == "__main__":
