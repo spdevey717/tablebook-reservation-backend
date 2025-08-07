@@ -7,7 +7,7 @@ import logging
 
 from dotenv import load_dotenv
 
-from routers import webhooks
+from routers import webhooks, slots
 from middleware.logger import LoggerMiddleware
 
 # Load .env file
@@ -38,6 +38,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(webhooks.router)
+app.include_router(slots.router)
 
 app.add_middleware(LoggerMiddleware)
 
