@@ -12,9 +12,9 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         
         # Map occasion names to occasion IDs
         occasion_mapping = {
-            "main_dining": "main_dining",
-            "outside_dining": "outside_dining", 
-            "dog_friendly": "dog_friendly"
+            "outside_dining": "Alfresco Dining ", 
+            "main_dining": "Book a Table for Food",
+            "dog_friendly": "Doggy Dining"
         }
         
         # Get the occasion ID - for now, we'll use the first available occasion
@@ -32,9 +32,11 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         if occasion in occasion_mapping:
             # Try to find the matching occasion
             for occ in occasions["items"]:
-                if occ.get("name", "").lower().replace(" ", "_") == occasion:
+                if occ.get("name", "").lower() == occasion_mapping[occasion].lower():
                     occasion_id = occ["id"]
                     break
+        
+        print(f"Selected Occation_id: {occasion_id}")
         
         # Get available slots for the date
         slots_data = await get_available_slots(SITE_ID, occasion_id, date, party_size)
