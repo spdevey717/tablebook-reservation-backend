@@ -23,24 +23,31 @@ async def webhook_check_availability(request: Request):
     agent_id = call.get("agent_id", "")
     args = data.get("args", {})
 
-    order_date = args.get("date")
-    order_time = args.get("time")
+    # Extract parameters according to the new JSON schema
+    date = args.get("date")
+    time = args.get("time")
     party_size = args.get("party_size")
+    occasion = args.get("occasion", "main_dining")  # Default to main_dining
+    area = args.get("area")  # Optional sub-area
 
     print(f"Agent Id: {agent_id}")
-    print(f"Order date: {order_date}")
-    print(f"Order time: {order_time}")
+    print(f"Date: {date}")
+    print(f"Time: {time}")
     print(f"Party Size: {party_size}")
+    print(f"Occasion: {occasion}")
+    print(f"Area: {area}")
 
-    result = await check_availability(agent_id, order_date, order_time, party_size, db=get_database())
+    result = await check_availability(agent_id, date, time, party_size, occasion, area)
     return {
         "message": "Check availability", 
         "result": result,
         "params": {
             "agent_id": agent_id, 
-            "order_date": order_date, 
-            "order_time": order_time, 
-            "party_size": party_size
+            "date": date, 
+            "time": time, 
+            "party_size": party_size,
+            "occasion": occasion,
+            "area": area
         }
     }
 @router.post("/add_order")
