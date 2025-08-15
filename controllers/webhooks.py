@@ -7,8 +7,11 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
     Based on the frontend availability logic.
     """
     try:
+        print(f"[LOG] Starting check_availability - agent_id: {agent_id}, date: {date}, time: {time}, party_size: {party_size}, occasion: {occasion}, area: {area}")
+        
         # Site ID from the frontend
         SITE_ID = "b4af62b5-f15c-48a5-8bd5-18ff5747e2bf"
+        print(f"[LOG] Using SITE_ID: {SITE_ID}")
         
         # Map occasion names to occasion IDs
         occasion_mapping = {
@@ -16,11 +19,16 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
             "main_dining": "Book a Table for Food",
             "dog_friendly": "Doggy Dining"
         }
+        print(f"[LOG] Occasion mapping: {occasion_mapping}")
         
         # Get the occasion ID - for now, we'll use the first available occasion
         # In a real implementation, you might want to fetch occasions and map them properly
+        print(f"[LOG] Fetching occasions for site: {SITE_ID}")
         occasions = await get_occasions(SITE_ID)
+        print(f"[LOG] Occasions response: {occasions}")
+        
         if not occasions or not occasions.get("items"):
+            print(f"[LOG] No occasions found or invalid response")
             return {
                 "available": False,
                 "error": "Could not fetch occasions",
@@ -29,19 +37,27 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         
         # Use the first occasion as default, or find the matching one
         occasion_id = occasions["items"][0]["id"]
+        print(f"[LOG] Default occasion_id: {occasion_id}")
+        
         if occasion in occasion_mapping:
             # Try to find the matching occasion
+            print(f"[LOG] Looking for matching occasion: {occasion}")
             for occ in occasions["items"]:
+                print(f"[LOG] Checking occasion: {occ.get('name', '')} against {occasion_mapping[occasion]}")
                 if occ.get("name", "").lower() == occasion_mapping[occasion].lower():
                     occasion_id = occ["id"]
+                    print(f"[LOG] Found matching occasion_id: {occasion_id}")
                     break
         
-        print(f"Selected Occation_id: {occasion_id}")
+        print(f"[LOG] Final selected occasion_id: {occasion_id}")
         
         # Get available slots for the date
+        print(f"[LOG] Fetching available slots - site_id: {SITE_ID}, occasion_id: {occasion_id}, date: {date}, party_size: {party_size}")
         slots_data = await get_available_slots(SITE_ID, occasion_id, date, party_size)
+        print(f"[LOG] Slots data response: {slots_data}")
         
         if not slots_data or "dates" not in slots_data:
+            print(f"[LOG] No slots data or invalid response structure")
             return {
                 "available": False,
                 "error": "No availability data received",
@@ -50,47 +66,67 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         
         # Find the specific date and time slots
         target_time = time
+        print(f"[LOG] Target time: {target_time}")
         current_slot = None
         previous_available_slot = None
         next_available_slot = None
         
         # Helper function to check if a time slot is available
         def is_slot_available(time_info, area_id=None):
+            print(f"[LOG] Checking slot availability for time_info: {time_info}, area_id: {area_id}")
             can_enquire = time_info.get('canEnquire', False)
             is_closed = time_info.get('isClosed', False)
+            print(f"[LOG] can_enquire: {can_enquire}, is_closed: {is_closed}")
             
             if time_info.get('slotAvailability'):
+                print(f"[LOG] Using real API structure with slotAvailability")
                 # Real API structure with slotAvailability array
                 if area_id:
                     for slot in time_info['slotAvailability']:
+                        print(f"[LOG] Checking slot: {slot}")
                         if slot.get('areaId') == area_id:
-                            return slot.get('available', False) and not is_closed and can_enquire
+                            result = slot.get('available', False) and not is_closed and can_enquire
+                            print(f"[LOG] Found matching area, availability: {result}")
+                            return result
+                    print(f"[LOG] No matching area found, returning False")
                     return False
                 else:
                     # No specific area requested, check if any area is available
-                    return any(slot.get('available', False) for slot in time_info['slotAvailability']) and not is_closed and can_enquire
+                    result = any(slot.get('available', False) for slot in time_info['slotAvailability']) and not is_closed and can_enquire
+                    print(f"[LOG] No area specified, checking any area availability: {result}")
+                    return result
             elif isinstance(time_info.get('available'), list):
+                print(f"[LOG] Using mock data structure with available array: {time_info.get('available')}")
                 # Mock data structure with available array
                 if area_id:
                     # For mock data, we'll assume area index 0 for now
                     area_index = 0  # Default to first area
                     if len(time_info['available']) > area_index:
-                        return time_info['available'][area_index] and not is_closed and can_enquire
+                        result = time_info['available'][area_index] and not is_closed and can_enquire
+                        print(f"[LOG] Mock data with area, availability: {result}")
+                        return result
+                    print(f"[LOG] Mock data area index out of range, returning False")
                     return False
                 else:
                     # No specific area requested, check if any area is available
-                    return any(time_info['available']) and not is_closed and can_enquire
+                    result = any(time_info['available']) and not is_closed and can_enquire
+                    print(f"[LOG] Mock data no area specified, availability: {result}")
+                    return result
             else:
                 # Fallback to general availability
-                return not is_closed and can_enquire
+                result = not is_closed and can_enquire
+                print(f"[LOG] Using fallback availability: {result}")
+                return result
         
         # Helper function to create slot info
         def create_slot_info(time_info, slot_time):
+            print(f"[LOG] Creating slot info for time_info: {time_info}, slot_time: {slot_time}")
             can_enquire = time_info.get('canEnquire', False)
             is_closed = time_info.get('isClosed', False)
             area_availability = None
             
             if area:
+                print(f"[LOG] Processing area-specific availability for area: {area}")
                 if time_info.get('slotAvailability'):
                     for slot in time_info['slotAvailability']:
                         if slot.get('areaId') == area:
@@ -99,6 +135,7 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
                                 "available": slot.get('available', False),
                                 "can_enquire": slot.get('canEnquire', False)
                             }
+                            print(f"[LOG] Found area availability: {area_availability}")
                             break
                 elif isinstance(time_info.get('available'), list):
                     area_index = 0
@@ -108,26 +145,35 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
                             "available": time_info['available'][area_index],
                             "can_enquire": can_enquire
                         }
+                        print(f"[LOG] Mock data area availability: {area_availability}")
             
-            return {
+            slot_info = {
                 "time": slot_time,
                 "available": is_slot_available(time_info, area),
                 "can_enquire": can_enquire,
                 "is_closed": is_closed,
                 "area_availability": area_availability
             }
+            print(f"[LOG] Created slot info: {slot_info}")
+            return slot_info
         
         # Find the target date and process all time slots
         target_date_found = False
         all_times = []
         
+        print(f"[LOG] Looking for target date: {date}")
+        print(f"[LOG] Available dates in slots_data: {[d['date'] for d in slots_data['dates']]}")
+        
         for date_info in slots_data['dates']:
+            print(f"[LOG] Checking date_info: {date_info['date']} against target: {date}")
             if date_info['date'].startswith(date):  # Match the date
                 target_date_found = True
                 all_times = date_info['times']
+                print(f"[LOG] Found target date, times count: {len(all_times)}")
                 break
         
         if not target_date_found:
+            print(f"[LOG] Target date not found")
             return {
                 "available": False,
                 "error": "Date not found",
@@ -142,19 +188,33 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         available_slots = []
         current_slot_index = -1
         
+        print(f"[LOG] Processing {len(all_times)} time slots")
+        print(f"[LOG] All times: {[t['time'] for t in all_times]}")
+        
         for i, time_info in enumerate(all_times):
             slot_time = time_info['time']
+            print(f"[LOG] Processing slot {i}: {slot_time}")
+            
             # Handle different time formats (with/without seconds)
             if slot_time == target_time or slot_time == f"{target_time}:00" or slot_time == target_time.replace(":00", ""):
+                print(f"[LOG] Found current slot at index {i}")
                 current_slot_index = i
                 current_slot = create_slot_info(time_info, target_time)
             
             # Check if this slot is available
-            if is_slot_available(time_info, area):
+            slot_available = is_slot_available(time_info, area)
+            print(f"[LOG] Slot {slot_time} availability: {slot_available}")
+            if slot_available:
                 available_slots.append((i, slot_time, time_info))
+                print(f"[LOG] Added to available slots: {slot_time}")
+        
+        print(f"[LOG] Current slot index: {current_slot_index}")
+        print(f"[LOG] Available slots count: {len(available_slots)}")
+        print(f"[LOG] Available slots: {[(idx, time) for idx, time, _ in available_slots]}")
         
         # If current slot not found
         if current_slot_index == -1:
+            print(f"[LOG] Current slot not found")
             return {
                 "available": False,
                 "error": "Time slot not found",
@@ -166,15 +226,25 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
             }
         
         # Find nearest available slots before and after
+        print(f"[LOG] Finding nearest available slots before and after index {current_slot_index}")
+        
         for slot_index, slot_time, time_info in available_slots:
+            print(f"[LOG] Checking available slot: index {slot_index}, time {slot_time}")
             if slot_index < current_slot_index:
                 # This is a slot before the current time
+                print(f"[LOG] Slot {slot_time} is before current time")
                 if previous_available_slot is None or slot_index > previous_available_slot[0]:
                     previous_available_slot = (slot_index, slot_time, time_info)
+                    print(f"[LOG] Updated previous available slot to: {slot_time}")
             elif slot_index > current_slot_index:
                 # This is a slot after the current time
+                print(f"[LOG] Slot {slot_time} is after current time")
                 if next_available_slot is None or slot_index < next_available_slot[0]:
                     next_available_slot = (slot_index, slot_time, time_info)
+                    print(f"[LOG] Updated next available slot to: {slot_time}")
+        
+        print(f"[LOG] Previous available slot: {previous_available_slot[1] if previous_available_slot else None}")
+        print(f"[LOG] Next available slot: {next_available_slot[1] if next_available_slot else None}")
         
         # Prepare response
         response = {
@@ -191,15 +261,21 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         
         # Add previous available slot if found
         if previous_available_slot:
+            print(f"[LOG] Adding previous available slot to response")
             response["previous_available_slot"] = create_slot_info(previous_available_slot[2], previous_available_slot[1])
         
         # Add next available slot if found
         if next_available_slot:
+            print(f"[LOG] Adding next available slot to response")
             response["next_available_slot"] = create_slot_info(next_available_slot[2], next_available_slot[1])
         
+        print(f"[LOG] Final response: {response}")
         return response
         
     except Exception as e:
+        print(f"[LOG] Exception occurred: {str(e)}")
+        import traceback
+        print(f"[LOG] Traceback: {traceback.format_exc()}")
         return {
             "available": False,
             "error": f"Error checking availability: {str(e)}",
