@@ -188,33 +188,19 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         available_slots = []
         current_slot_index = -1
         
-        print(f"[LOG] Processing {len(all_times)} time slots")
-        print(f"[LOG] All times: {[t['time'] for t in all_times]}")
-        
         for i, time_info in enumerate(all_times):
             slot_time = time_info['time']
-            print(f"[LOG] Processing slot {i}: {slot_time}")
-            
             # Handle different time formats (with/without seconds)
             if slot_time == target_time or slot_time == f"{target_time}:00" or slot_time == target_time.replace(":00", ""):
-                print(f"[LOG] Found current slot at index {i}")
                 current_slot_index = i
                 current_slot = create_slot_info(time_info, target_time)
             
             # Check if this slot is available
-            slot_available = is_slot_available(time_info, area)
-            print(f"[LOG] Slot {slot_time} availability: {slot_available}")
-            if slot_available:
+            if is_slot_available(time_info, area):
                 available_slots.append((i, slot_time, time_info))
-                print(f"[LOG] Added to available slots: {slot_time}")
-        
-        print(f"[LOG] Current slot index: {current_slot_index}")
-        print(f"[LOG] Available slots count: {len(available_slots)}")
-        print(f"[LOG] Available slots: {[(idx, time) for idx, time, _ in available_slots]}")
         
         # If current slot not found
         if current_slot_index == -1:
-            print(f"[LOG] Current slot not found")
             return {
                 "available": False,
                 "error": "Time slot not found",
@@ -226,25 +212,15 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
             }
         
         # Find nearest available slots before and after
-        print(f"[LOG] Finding nearest available slots before and after index {current_slot_index}")
-        
         for slot_index, slot_time, time_info in available_slots:
-            print(f"[LOG] Checking available slot: index {slot_index}, time {slot_time}")
             if slot_index < current_slot_index:
                 # This is a slot before the current time
-                print(f"[LOG] Slot {slot_time} is before current time")
                 if previous_available_slot is None or slot_index > previous_available_slot[0]:
                     previous_available_slot = (slot_index, slot_time, time_info)
-                    print(f"[LOG] Updated previous available slot to: {slot_time}")
             elif slot_index > current_slot_index:
                 # This is a slot after the current time
-                print(f"[LOG] Slot {slot_time} is after current time")
                 if next_available_slot is None or slot_index < next_available_slot[0]:
                     next_available_slot = (slot_index, slot_time, time_info)
-                    print(f"[LOG] Updated next available slot to: {slot_time}")
-        
-        print(f"[LOG] Previous available slot: {previous_available_slot[1] if previous_available_slot else None}")
-        print(f"[LOG] Next available slot: {next_available_slot[1] if next_available_slot else None}")
         
         # Prepare response
         response = {
@@ -259,23 +235,24 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
             "message": "Available" if current_slot["available"] else "Not available"
         }
         
-        # Add previous available slot if found
-        if previous_available_slot:
-            print(f"[LOG] Adding previous available slot to response")
-            response["previous_available_slot"] = create_slot_info(previous_available_slot[2], previous_available_slot[1])
+        # Add previous and next available slots only if current slot is not available
+        if not current_slot["available"]:
+            print(f"[LOG] Current slot is not available, adding alternative slots")
+            # Add previous available slot if found
+            if previous_available_slot:
+                print(f"[LOG] Adding previous available slot to response")
+                response["previous_available_slot"] = create_slot_info(previous_available_slot[2], previous_available_slot[1])
+            
+            # Add next available slot if found
+            if next_available_slot:
+                print(f"[LOG] Adding next available slot to response")
+                response["next_available_slot"] = create_slot_info(next_available_slot[2], next_available_slot[1])
+        else:
+            print(f"[LOG] Current slot is available, not adding alternative slots")
         
-        # Add next available slot if found
-        if next_available_slot:
-            print(f"[LOG] Adding next available slot to response")
-            response["next_available_slot"] = create_slot_info(next_available_slot[2], next_available_slot[1])
-        
-        print(f"[LOG] Final response: {response}")
         return response
         
     except Exception as e:
-        print(f"[LOG] Exception occurred: {str(e)}")
-        import traceback
-        print(f"[LOG] Traceback: {traceback.format_exc()}")
         return {
             "available": False,
             "error": f"Error checking availability: {str(e)}",
