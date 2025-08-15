@@ -85,14 +85,14 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
                     for slot in time_info['slotAvailability']:
                         print(f"[LOG] Checking slot: {slot}")
                         if slot.get('areaId') == area_id:
-                            result = slot.get('available', False) and not is_closed and can_enquire
+                            result = slot.get('available', False)
                             print(f"[LOG] Found matching area, availability: {result}")
                             return result
                     print(f"[LOG] No matching area found, returning False")
                     return False
                 else:
                     # No specific area requested, check if any area is available
-                    result = any(slot.get('available', False) for slot in time_info['slotAvailability']) and not is_closed and can_enquire
+                    result = time_info['slotAvailability'][0]['available']
                     print(f"[LOG] No area specified, checking any area availability: {result}")
                     return result
             elif isinstance(time_info.get('available'), list):
