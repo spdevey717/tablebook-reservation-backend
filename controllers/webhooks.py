@@ -48,82 +48,156 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
                 "message": "Unable to check availability"
             }
         
-        # Find the specific time slot
+        # Find the specific date and time slots
         target_time = time
-        is_available = False
-        can_enquire = False
-        area_availability = None
+        current_slot = None
+        previous_available_slot = None
+        next_available_slot = None
+        
+        # Helper function to check if a time slot is available
+        def is_slot_available(time_info, area_id=None):
+            can_enquire = time_info.get('canEnquire', False)
+            is_closed = time_info.get('isClosed', False)
+            
+            if time_info.get('slotAvailability'):
+                # Real API structure with slotAvailability array
+                if area_id:
+                    for slot in time_info['slotAvailability']:
+                        if slot.get('areaId') == area_id:
+                            return slot.get('available', False) and not is_closed and can_enquire
+                    return False
+                else:
+                    # No specific area requested, check if any area is available
+                    return any(slot.get('available', False) for slot in time_info['slotAvailability']) and not is_closed and can_enquire
+            elif isinstance(time_info.get('available'), list):
+                # Mock data structure with available array
+                if area_id:
+                    # For mock data, we'll assume area index 0 for now
+                    area_index = 0  # Default to first area
+                    if len(time_info['available']) > area_index:
+                        return time_info['available'][area_index] and not is_closed and can_enquire
+                    return False
+                else:
+                    # No specific area requested, check if any area is available
+                    return any(time_info['available']) and not is_closed and can_enquire
+            else:
+                # Fallback to general availability
+                return not is_closed and can_enquire
+        
+        # Helper function to create slot info
+        def create_slot_info(time_info, slot_time):
+            can_enquire = time_info.get('canEnquire', False)
+            is_closed = time_info.get('isClosed', False)
+            area_availability = None
+            
+            if area:
+                if time_info.get('slotAvailability'):
+                    for slot in time_info['slotAvailability']:
+                        if slot.get('areaId') == area:
+                            area_availability = {
+                                "area_id": area,
+                                "available": slot.get('available', False),
+                                "can_enquire": slot.get('canEnquire', False)
+                            }
+                            break
+                elif isinstance(time_info.get('available'), list):
+                    area_index = 0
+                    if len(time_info['available']) > area_index:
+                        area_availability = {
+                            "area_id": area,
+                            "available": time_info['available'][area_index],
+                            "can_enquire": can_enquire
+                        }
+            
+            return {
+                "time": slot_time,
+                "available": is_slot_available(time_info, area),
+                "can_enquire": can_enquire,
+                "is_closed": is_closed,
+                "area_availability": area_availability
+            }
+        
+        # Find the target date and process all time slots
+        target_date_found = False
+        all_times = []
         
         for date_info in slots_data['dates']:
             if date_info['date'].startswith(date):  # Match the date
-                for time_info in date_info['times']:
-                    # Handle different time formats (with/without seconds)
-                    slot_time = time_info['time']
-                    if slot_time == target_time or slot_time == f"{target_time}:00" or slot_time == target_time.replace(":00", ""):
-                        # Check if the time slot is available
-                        can_enquire = time_info.get('canEnquire', False)
-                        is_closed = time_info.get('isClosed', False)
-                        
-                        # Handle different data structures (real API vs mock data)
-                        if time_info.get('slotAvailability'):
-                            # Real API structure with slotAvailability array
-                            if area:
-                                for slot in time_info['slotAvailability']:
-                                    if slot.get('areaId') == area:
-                                        is_available = slot.get('available', False)
-                                        area_availability = {
-                                            "area_id": area,
-                                            "available": is_available,
-                                            "can_enquire": slot.get('canEnquire', False)
-                                        }
-                                        break
-                            else:
-                                # No specific area requested, check if any area is available
-                                is_available = any(slot.get('available', False) for slot in time_info['slotAvailability'])
-                        elif isinstance(time_info.get('available'), list):
-                            # Mock data structure with available array
-                            if area:
-                                # For mock data, we'll assume area index 0 for now
-                                # In a real implementation, you'd need to map area IDs to indices
-                                area_index = 0  # Default to first area
-                                if len(time_info['available']) > area_index:
-                                    is_available = time_info['available'][area_index]
-                                    area_availability = {
-                                        "area_id": area,
-                                        "available": is_available,
-                                        "can_enquire": can_enquire
-                                    }
-                            else:
-                                # No specific area requested, check if any area is available
-                                is_available = any(time_info['available'])
-                        else:
-                            # Fallback to general availability
-                            is_available = not is_closed and can_enquire
-                        
-                        return {
-                            "available": is_available,
-                            "can_enquire": can_enquire,
-                            "is_closed": is_closed,
-                            "time": target_time,
-                            "date": date,
-                            "party_size": party_size,
-                            "occasion": occasion,
-                            "occasion_id": occasion_id,
-                            "area": area,
-                            "area_availability": area_availability,
-                            "message": "Available" if is_available else "Not available"
-                        }
+                target_date_found = True
+                all_times = date_info['times']
+                break
         
-        # Time slot not found
-        return {
-            "available": False,
-            "error": "Time slot not found",
-            "message": f"Time {target_time} not available for {date}",
+        if not target_date_found:
+            return {
+                "available": False,
+                "error": "Date not found",
+                "message": f"Date {date} not available",
+                "time": target_time,
+                "date": date,
+                "party_size": party_size,
+                "occasion": occasion
+            }
+        
+        # Find the current slot and collect all available slots
+        available_slots = []
+        current_slot_index = -1
+        
+        for i, time_info in enumerate(all_times):
+            slot_time = time_info['time']
+            # Handle different time formats (with/without seconds)
+            if slot_time == target_time or slot_time == f"{target_time}:00" or slot_time == target_time.replace(":00", ""):
+                current_slot_index = i
+                current_slot = create_slot_info(time_info, target_time)
+            
+            # Check if this slot is available
+            if is_slot_available(time_info, area):
+                available_slots.append((i, slot_time, time_info))
+        
+        # If current slot not found
+        if current_slot_index == -1:
+            return {
+                "available": False,
+                "error": "Time slot not found",
+                "message": f"Time {target_time} not found for {date}",
+                "time": target_time,
+                "date": date,
+                "party_size": party_size,
+                "occasion": occasion
+            }
+        
+        # Find nearest available slots before and after
+        for slot_index, slot_time, time_info in available_slots:
+            if slot_index < current_slot_index:
+                # This is a slot before the current time
+                if previous_available_slot is None or slot_index > previous_available_slot[0]:
+                    previous_available_slot = (slot_index, slot_time, time_info)
+            elif slot_index > current_slot_index:
+                # This is a slot after the current time
+                if next_available_slot is None or slot_index < next_available_slot[0]:
+                    next_available_slot = (slot_index, slot_time, time_info)
+        
+        # Prepare response
+        response = {
+            "current_slot": current_slot,
+            "available": current_slot["available"],
             "time": target_time,
             "date": date,
             "party_size": party_size,
-            "occasion": occasion
+            "occasion": occasion,
+            "occasion_id": occasion_id,
+            "area": area,
+            "message": "Available" if current_slot["available"] else "Not available"
         }
+        
+        # Add previous available slot if found
+        if previous_available_slot:
+            response["previous_available_slot"] = create_slot_info(previous_available_slot[2], previous_available_slot[1])
+        
+        # Add next available slot if found
+        if next_available_slot:
+            response["next_available_slot"] = create_slot_info(next_available_slot[2], next_available_slot[1])
+        
+        return response
         
     except Exception as e:
         return {
