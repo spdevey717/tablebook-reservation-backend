@@ -6,8 +6,13 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
     Check availability for a specific date, time, party size, and occasion using the slots service.
     Based on the frontend availability logic.
     """
+    import time as time_module
+    start_time = time_module.time()
+    start_time_ms = int(start_time * 1000)
+    
     try:
         print(f"[LOG] Starting check_availability - agent_id: {agent_id}, date: {date}, time: {time}, party_size: {party_size}, occasion: {occasion}, area: {area}")
+        print(f"[PERF] Function start time: {start_time_ms}ms")
         
         # Site ID from the frontend
         SITE_ID = "b4af62b5-f15c-48a5-8bd5-18ff5747e2bf"
@@ -24,7 +29,16 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         # Get the occasion ID - for now, we'll use the first available occasion
         # In a real implementation, you might want to fetch occasions and map them properly
         print(f"[LOG] Fetching occasions for site: {SITE_ID}")
+        occasions_start_time = time_module.time()
+        occasions_start_ms = int(occasions_start_time * 1000)
+        print(f"[PERF] get_occasions API call start: {occasions_start_ms}ms")
+        
         occasions = await get_occasions(SITE_ID)
+        
+        occasions_end_time = time_module.time()
+        occasions_end_ms = int(occasions_end_time * 1000)
+        occasions_duration_ms = int((occasions_end_time - occasions_start_time) * 1000)
+        print(f"[PERF] get_occasions API call end: {occasions_end_ms}ms, duration: {occasions_duration_ms}ms")
         print(f"[LOG] Occasions response: {occasions}")
         
         if not occasions or not occasions.get("items"):
@@ -53,7 +67,16 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         
         # Get available slots for the date
         print(f"[LOG] Fetching available slots - site_id: {SITE_ID}, occasion_id: {occasion_id}, date: {date}, party_size: {party_size}")
+        slots_start_time = time_module.time()
+        slots_start_ms = int(slots_start_time * 1000)
+        print(f"[PERF] get_available_slots API call start: {slots_start_ms}ms")
+        
         slots_data = await get_available_slots(SITE_ID, occasion_id, date, party_size)
+        
+        slots_end_time = time_module.time()
+        slots_end_ms = int(slots_end_time * 1000)
+        slots_duration_ms = int((slots_end_time - slots_start_time) * 1000)
+        print(f"[PERF] get_available_slots API call end: {slots_end_ms}ms, duration: {slots_duration_ms}ms")
         print(f"[LOG] Slots data response: {slots_data}")
         
         if not slots_data or "dates" not in slots_data:
@@ -250,9 +273,23 @@ async def check_availability(agent_id: str, date: str, time: str, party_size: in
         else:
             print(f"[LOG] Current slot is available, not adding alternative slots")
         
+        end_time = time_module.time()
+        end_time_ms = int(end_time * 1000)
+        total_duration_ms = int((end_time - start_time) * 1000)
+        print(f"[PERF] Function end time: {end_time_ms}ms")
+        print(f"[PERF] Total function duration: {total_duration_ms}ms")
+        
         return response
         
     except Exception as e:
+        end_time = time_module.time()
+        end_time_ms = int(end_time * 1000)
+        total_duration_ms = int((end_time - start_time) * 1000)
+        print(f"[PERF] Function failed at: {end_time_ms}ms")
+        print(f"[PERF] Total function duration before error: {total_duration_ms}ms")
+        print(f"[LOG] Exception occurred: {str(e)}")
+        import traceback
+        print(f"[LOG] Traceback: {traceback.format_exc()}")
         return {
             "available": False,
             "error": f"Error checking availability: {str(e)}",
