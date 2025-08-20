@@ -16,7 +16,7 @@ async def webhook_health():
 @router.post("/check_availability")
 async def webhook_check_availability(request: Request):
     data = await request.json()
-    print(f"Data type: {type(data)}")
+    print(f"Data: {data}")
 
     # FIX: Don't overwrite `request`
     call = data.get("call", {})
